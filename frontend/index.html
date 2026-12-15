@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Model Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 500px; margin: 50px auto; padding: 20px; }
+    textarea { width: 100%; height: 100px; padding: 10px; font-size: 16px; box-sizing: border-box; }
+    button { margin-top: 10px; padding: 10px 20px; font-size: 16px; cursor: pointer; background: #2563eb; color: white; border: none; border-radius: 6px; }
+    button:disabled { background: #93c5fd; }
+    #output { margin-top: 20px; padding: 15px; background: #f3f4f6; border-radius: 6px; display: none; }
+  </style>
+</head>
+<body>
+  <h2>AI Text Analyzer</h2>
+  <textarea id="userInput" placeholder="Type something like: This API is fast and awesome!"></textarea>
+  <button id="submitBtn" onclick="runInference()">Analyze Text</button>
+
+  <div id="output"></div>
+
+  <script>
+    async function runInference() {
+      const text = document.getElementById("userInput").value;
+      const btn = document.getElementById("submitBtn");
+      const output = document.getElementById("output");
+
+      if (!text.trim()) return;
+
+      // 1. Update UI state while waiting
+      btn.disabled = true;
+      btn.innerText = "Running model...";
+      output.style.display = "none";
+
+      try {
+        // 2. Invoke the Python FastAPI backend
+        const response = await fetch("http://127.0.0.1:8000/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: text })
+        });
+
+        const data = await response.json();
+
+        // 3. Render prediction in the UI
+        output.style.display = "block";
+        output.innerHTML = `
+          <strong>Prediction:</strong> ${data.result.label}<br>
+          <strong>Confidence:</strong> ${(data.result.confidence * 100).toFixed(0)}%<br>
+          <strong>Words analyzed:</strong> ${data.result.word_count}
+        `;
+      } catch (err) {
+        output.style.display = "block";
+        output.innerHTML = `<span style="color:red;">Error: Could not reach backend API.</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Analyze Text";
+      }
+    }
+  </script>
+</body>
+</html>
